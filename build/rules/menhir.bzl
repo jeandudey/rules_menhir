@@ -153,7 +153,12 @@ def _menhir_impl(ctx):
             infer_inputs.append(nsrp.ofile)
         args.add("-open", nsrp.modname)
 
+    # The query is type checked like any other module, so it needs the
+    # interfaces of transitive dependencies and the same options, e.g. -open.
+    for dep in ctx.attr.deps:
+        dep_dirs.extend([f.dirname for f in dep[OCamlDepsProvider].sigs.to_list()])
     args.add_all(dep_dirs, before_each="-I", uniquify = True)
+    args.add_all(ctx.attr.compile_opts)
     args.add("-i", mock_ml.path)
     args.add("-no-alias-deps")
 
@@ -317,6 +322,9 @@ menhir = rule(
             #              [OCamlModuleMarker],
             #              [OCamlNsResolverProvider],
             #              [OCamlSignatureProvider]]
+        ),
+        compile_opts = attr.string_list(
+            doc = "OCaml compiler options used to infer types, such as -open."
         ),
         codeps = attr.label_list(
             doc = """List co-dependencies (labels).""",
